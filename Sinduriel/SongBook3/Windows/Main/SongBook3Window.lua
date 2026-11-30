@@ -638,7 +638,7 @@ function SongBook3Window:Constructor()
 	self.Version:SetForeColor( self.colourMessageTitle );
 	self.Version:SetPosition( 40, 25 );
 	self.Version:SetSize(50, 14);
-	self.Version:SetText("V1.25.5");
+	self.Version:SetText("V1.26.0");
 	
 	self.minWidth = 461;
 	self.minHeight = 308;
@@ -898,11 +898,7 @@ function SongBook3Window:Constructor()
             self.syncInfoSendPending = true;
             return;
         end
-		PlayerCantUseUserChat_Message = 0;
-		syncedSongIndex = selectedSongIndex;
-		syncedTrack = selectedTrack;
-		PlayerSynced = 0;
-		self:PlayerSyncInfo();
+        self:BeginPlaySync();
 	end
 
 --
@@ -1413,16 +1409,19 @@ function SongBook3Window:Constructor()
 	
 	-- action for selecting a dir
 	self.dirlistBox.SelectedIndexChanged = function( sender, args )
-		if not self.refreshingLibrary then self:SelectDir(sender:GetSelectedIndex()); end
+		if not self.refreshingLibrary and (type(conductorBridgeIgnoreSelectionEvent)~="function" or
+                not conductorBridgeIgnoreSelectionEvent("dir",sender:GetSelectedIndex())) then self:SelectDir(sender:GetSelectedIndex()); end
 	end
 	-- action for selecting a song
 	self.songlistBox.SelectedIndexChanged = function( sender, args )
-		if not self.refreshingLibrary then self:SelectSong(sender:GetSelectedIndex()); end
+		if not self.refreshingLibrary and (type(conductorBridgeIgnoreSelectionEvent)~="function" or
+                not conductorBridgeIgnoreSelectionEvent("song",sender:GetSelectedIndex())) then self:SelectSong(sender:GetSelectedIndex()); end
 	end
 	-- action for selecting a track
 	self.tracklistBox.SelectedIndexChanged = function( sender, args )
 		-- Turbine.Shell.WriteLine( "<rgb=#00FF00>SIC</rgb>");
-		if not self.refreshingLibrary then self:SelectTrack(sender:GetSelectedIndex()); end
+		if not self.refreshingLibrary and (type(conductorBridgeIgnoreSelectionEvent)~="function" or
+                not conductorBridgeIgnoreSelectionEvent("track",sender:GetSelectedIndex())) then self:SelectTrack(sender:GetSelectedIndex()); end
 	end
 	
 	self.tracklistBox.MouseClick = function( sender, args )
@@ -3306,7 +3305,8 @@ function SongBook3Window:CreateSetupsListbox( )
 	self.listboxSetups:SetVisible( self.bShowSetups );
 	self.listboxSetups.SelectedIndexChanged =
 		function( sender, args )
-			if not self.refreshingLibrary then self:ListTracksForSetup(sender:GetSelectedIndex()); end
+			if not self.refreshingLibrary and (type(conductorBridgeIgnoreSelectionEvent)~="function" or
+                not conductorBridgeIgnoreSelectionEvent("setup",sender:GetSelectedIndex())) then self:ListTracksForSetup(sender:GetSelectedIndex()); end
 		end
 end
 
@@ -4020,6 +4020,16 @@ end
 -- A click cannot issue both /play ... sync and a fellowship/raid message:
 -- LOTRO's API requires separate real quickslot activations. Reuse the same
 -- main Sync control for the second click when standard chat confirms syncing.
+-- Shared by the original Sync button and Conductor's real quickslot.
+function SongBook3Window:BeginPlaySync()
+    self:EnsureChatListener();
+    PlayerCantUseUserChat_Message = 0;
+    syncedSongIndex = selectedSongIndex;
+    syncedTrack = selectedTrack;
+    PlayerSynced = 0;
+    self:PlayerSyncInfo();
+end
+
 function SongBook3Window:ArmSyncInfoOnPlaySlot()
     if not self.currentSyncInfoAlias or
        selectedSongIndex ~= syncedSongIndex or selectedTrack ~= syncedTrack or
@@ -4308,6 +4318,10 @@ function ChatHandler( sender, args )
 				songBook3Window:SetTrackColours( selectedTrack );
 				songBook3Window:SetPlayerColours( );
 				songBook3Window:UpdateSetupColours( );
+                if sPlayerName == songBook3Window.sPlayerName and
+                   type(conductorBridgeOnSyncInfoEcho) == "function" then
+                    conductorBridgeOnSyncInfoEcho(sMessage);
+                end
 			end
 		end
 		

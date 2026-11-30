@@ -51,7 +51,7 @@ function songBook3Command:GetHelp()
 end
 
 Turbine.Shell.AddCommand( "songbook3", songBook3Command );
-Turbine.Shell.WriteLine("SongBook3 v1.25.5");
+Turbine.Shell.WriteLine("SongBook3 v1.26.0");
 
 -- Conductor 0.4.0 bridge: load after SongBook3 constructs its window.
 import "Sinduriel.SongBook3.ConductorBridge";
